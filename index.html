@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="te">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Little Secret 💌</title>
+<style>
+  :root{
+    --bg:#fff0f6;
+    --card:#fff;
+    --accent1:#ff6b81;
+    --accent2:#ff9cc0;
+    --muted:#9aa4b2;
+    --text:#1b1b1b;
+  }
+  html,body{height:100%;margin:0;font-family:Inter, system-ui, "Noto Sans Telugu", Arial; background:
+    linear-gradient(180deg,#fff6fb 0%, #fff0f6 100%); color:var(--text);}
+  .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:22px}
+  .card{
+    width:100%;max-width:720px;background:linear-gradient(180deg, rgba(255,255,255,1), rgba(255,250,254,0.95));
+    border-radius:18px;padding:22px;box-shadow:0 12px 40px rgba(203,29,88,0.08);border:1px solid rgba(255,255,255,0.6);
+  }
+  header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .avatar{
+    width:62px;height:62px;border-radius:14px;background:linear-gradient(135deg,var(--accent1),var(--accent2));
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:28px;color:white;
+    box-shadow:0 8px 24px rgba(255,107,129,0.18);
+  }
+  h1{margin:0;font-size:20px}
+  p.lead{margin:6px 0 14px;color:var(--muted);font-size:14px}
+  .prompt{background:rgba(255,241,246,0.8);padding:16px;border-radius:12px;min-height:80px;display:flex;flex-direction:column;gap:8px}
+  .meta{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:14px}
+  .small{font-size:13px;color:var(--muted)}
+  .buttons{display:flex;gap:12px;margin-top:12px}
+  button.opt{
+    flex:1;padding:12px 14px;border-radius:10px;border:0;font-weight:700;cursor:pointer;
+    color:#fff;box-shadow:0 8px 18px rgba(11,7,15,0.06);transition:transform .12s ease;
+  }
+  button.opt:active{transform:translateY(1px)}
+  .yes{background:linear-gradient(90deg,var(--accent1),var(--accent2))}
+  .no{background:linear-gradient(90deg,#ffd6e6,#ffeef7); color:var(--text); border:1px solid rgba(255,107,129,0.12)}
+  .output{margin-top:18px;min-height:200px;display:flex;flex-direction:column;gap:12px;padding:6px}
+  .line{font-size:20px;line-height:1.45;letter-spacing:0.2px;color:var(--text)}
+  .center{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .hint{font-size:13px;color:var(--muted)}
+  .controls{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .btn-tiny{background:transparent;border:1px solid rgba(255,107,129,0.12);padding:6px 8px;border-radius:10px;color:var(--muted);cursor:pointer}
+  /* hearts */
+  .hearts-wrap{position:relative;width:100%;height:120px;overflow:visible;pointer-events:none}
+  .heart{
+    position:absolute;bottom:0;font-size:20px;opacity:0;transform:translateY(0) scale(0.8);
+    animation:floatUp 3200ms ease-in forwards;
+  }
+  @keyframes floatUp{
+    0%{opacity:0; transform:translateY(10px) scale(0.75)}
+    10%{opacity:1}
+    50%{transform:translateY(-70px) scale(1)}
+    100%{opacity:0; transform:translateY(-140px) scale(0.9)}
+  }
+  /* confetti canvas */
+  .confetti{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:9999}
+  footer{margin-top:10px;color:var(--muted);font-size:13px;text-align:center}
+  @media (max-width:520px){
+    .card{padding:16px}
+    .avatar{width:52px;height:52px}
+    .line{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" role="main" aria-live="polite">
+    <header>
+      <div class="avatar">💌</div>
+      <div>
+        <h1>suprise </h1>
+        <p class="lead">choose— Yes / No </p>
+      </div>
+    </header>
+
+    <div class="prompt" id="promptArea">
+      <div class="meta"><strong id="promptTitle">Can I tell you a secret? I like you — I think you are not interested to listen 😔🙂</strong></div>
+      <div class="buttons">
+        <button class="opt yes" id="yesBtn">Yes dear ❤️</button>
+        <button class="opt no" id="noBtn">No 😅</button>
+      </div>
+    </div>
+
+    <div class="output" id="output" aria-atomic="true">
+      <!-- revealed lines appear here -->
+    </div>
+
+    <div class="controls">
+      <button class="btn-tiny" id="fasterBtn">Faster</button>
+      <button class="btn-tiny" id="skipBtn">Instant</button>
+      <div style="flex:1"></div>
+      <div class="hint">Save as <code>surprise.html</code> and open in phone browser.</div>
+    </div>
+
+    <footer id="finalNote" class="small"></footer>
+  </div>
+</div>
+
+<canvas class="confetti" id="confettiCanvas"></canvas>
+
+<script>
+/* Flow data */
+const steps = [
+  {
+    prompt: "Can I tell you a secret? the one thing i like in you — I think you are not interested to listen kooncham navandi sirr 😔🙂",
+    yesLines: [
+      "Nootiko kotiko.. neelaa okkaruntaaruraa",
+      "Sootiga cheppanaa.. neelo kopam nacchelaa"
+    ],
+    noLines: [
+      "Nootiko kotiko.. neelaa okkaruntaaruraa",
+      "Sootiga cheppanaa.. neelo kopam nacchelaa"
+    ]
+  },
+  {
+    prompt: "Do you want to know a romantic secret — the thing I like in your body?",
+    yesLines: [
+      "Nee kandala kondhalapaina",
+      "Kaidhandalu veseyna",
+      "Naa pai yetha sampathane",
+      "Ika nee saiya ga chesyna",
+      "Sukinchaga raa"
+    ],
+    noLines: [
+      "Nee kandala kondhalapaina",
+      "Kaidhandalu veseyna",
+      "Naa pai yetha sampathane",
+      "Ika nee saiya ga chesyna",
+      "Sukinchaga raa"
+    ]
+  },
+  {
+    prompt: "Do you want to know how I imagined my life with you?",
+    yesLines: [
+      "Gundelalo inti guttu dhaachukona",
+      "Ninnu minchu pathi yevvarru leranumaata",
+      "Chaati kompa nee runamunu theerchukununta",
+      "Chalilo nee yedhapaina kambali ni avutha",
+      "Nidhurinche samayamlo chiru gaali avutha"
+    ],
+    noLines: [
+      "Gundelalo inti guttu dhaachukona",
+      "Ninnu minchu pathi yevvarru leranumaata",
+      "Chaati kompa nee runamunu theerchukununta",
+      "Chalilo nee yedhapaina kambali ni avutha",
+      "Nidhurinche samayamlo chiru gaali avutha"
+    ]
+  },
+{
+  prompt: "Do you want to know how I describe you to everyone?",
+  yesLines: [
+    "Kodanda raamudanta kommalaalaa vaadu",
+    "Kowsalya komarudanta kommalaalaa",
+    "Aajaanu baahudanta ammalaalaa vaadu",
+    "Aravinda netrudanta ammalaalaa"
+  ],
+  noLines: [
+    "Kodanda raamudanta kommalaalaa vaadu",
+    "Kowsalya komarudanta kommalaalaa vaadu",
+    "Aajaanu baahudanta ammalaalaa vaadu",
+    "Aravinda netrudanta ammalaalaa"
+  ],
+  heartsUnder: true
+},
+
+  {
+    prompt: "I want to tell you something… Meet me at 5:00 PM this evening?",
+    yesLines: [
+      
+      "Meet me at 5:00 PM — ❤️"
+    ],
+    noLines: [
+      "Aajaanu baahudanta ammalaalaa vaadu",
+      "Aravinda netrudanta ammalaalaa"
+    ],
+    finalConfetti: true
+  }
+];
+
+let currentStep = 0;
+const output = document.getElementById('output');
+const promptTitle = document.getElementById('promptTitle');
+const yesBtn = document.getElementById('yesBtn');
+const noBtn = document.getElementById('noBtn');
+const finalNote = document.getElementById('finalNote');
+
+let charDelay = 45;
+let revealing = false;
+
+function createNextButton() {
+  const nextBtn = document.createElement('button');
+  nextBtn.textContent = "Next ➡️";
+  nextBtn.style.marginTop = "18px";
+  nextBtn.style.padding = "10px 18px";
+  nextBtn.style.borderRadius = "10px";
+  nextBtn.style.border = "0";
+  nextBtn.style.background = "linear-gradient(90deg,#ff6b81,#ff9cc0)";
+  nextBtn.style.color = "#fff";
+  nextBtn.style.fontSize = "16px";
+  nextBtn.style.fontWeight = "700";
+  nextBtn.style.cursor = "pointer";
+  nextBtn.style.opacity = "0";
+  nextBtn.style.transition = "opacity .6s ease";
+
+  setTimeout(() => nextBtn.style.opacity = "1", 200);
+
+  nextBtn.onclick = () => {
+    currentStep++;
+    startStep();
+  };
+
+  output.appendChild(nextBtn);
+}
+
+function startStep() {
+  if (currentStep >= steps.length) {
+    promptTitle.textContent = "That's all — your surprise is ready! ❤️";
+    document.querySelector('.buttons').style.display = 'none';
+    finalNote.textContent = "Open again to replay.";
+    return;
+  }
+
+  const s = steps[currentStep];
+  promptTitle.textContent = s.prompt;
+  output.innerHTML = "";
+  yesBtn.style.display = "inline-block";
+  noBtn.style.display = "inline-block";
+  revealing = false;
+}
+
+async function showLines(lines) {
+  revealing = true;
+  for (let text of lines) {
+    const div = document.createElement('div');
+    div.className = "line center";
+    output.appendChild(div);
+    await revealText(div, text);
+    await wait(320);
+  }
+
+  if (steps[currentStep].heartsUnder) {
+    addHeartsUnder(output);
+  }
+
+  yesBtn.style.display = "none";
+  noBtn.style.display = "none";
+
+  createNextButton();
+}
+
+function revealText(el, text) {
+  return new Promise(res => {
+    let i = 0;
+    el.textContent = "";
+    function tick() {
+      if (i >= text.length) return res();
+      el.textContent += text[i++];
+      setTimeout(tick, charDelay);
+    }
+    tick();
+  });
+}
+
+function wait(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+yesBtn.onclick = async () => {
+  if (revealing) return;
+  const s = steps[currentStep];
+  await showLines(s.yesLines);
+  if (s.finalConfetti) triggerConfetti();
+};
+
+noBtn.onclick = async () => {
+  if (revealing) return;
+  const s = steps[currentStep];
+  await showLines(s.noLines);
+  if (s.finalConfetti) triggerConfetti();
+};
+
+/* HEARTS + CONFETTI CODE SAME AS BEFORE */
+
+
+/* Floating hearts under step 4 */
+function addHeartsUnder(parentEl){
+  // remove existing hearts area if present
+  const existing = document.getElementById('heartsArea');
+  if (existing) existing.remove();
+
+  const wrap = document.createElement('div');
+  wrap.id = 'heartsArea';
+  wrap.className = 'hearts-wrap';
+  parentEl.appendChild(wrap);
+
+  // generate hearts
+  const icons = ['💖','❤️','💘','💗','💕'];
+  const count = 12;
+  for (let i=0;i<count;i++){
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = icons[i % icons.length];
+    // random horizontal position
+    const left = Math.floor(6 + Math.random() * 88);
+    h.style.left = left + '%';
+    // random delay
+    const delay = Math.floor(Math.random() * 1200);
+    h.style.animationDelay = delay + 'ms';
+    // random font size
+    const size = 14 + Math.floor(Math.random()*18);
+    h.style.fontSize = size + 'px';
+    wrap.appendChild(h);
+  }
+}
+
+/* Confetti hearts for final yes */
+function triggerConfetti(){
+  const canvas = document.getElementById('confettiCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = canvas.width = innerWidth;
+  let H = canvas.height = innerHeight;
+  window.addEventListener('resize', ()=>{ W = canvas.width = innerWidth; H = canvas.height = innerHeight; });
+
+  const particles = [];
+  const icons = ['❤️','💖','💘','💗','💕'];
+  for (let i=0;i<120;i++){
+    particles.push({
+      x: Math.random()*W,
+      y: Math.random()*-H,
+      vx: (Math.random()-0.5)*6,
+      vy: 2+Math.random()*6,
+      size: 14 + Math.random()*18,
+      icon: icons[Math.floor(Math.random()*icons.length)],
+      rot: Math.random()*360,
+      vr: Math.random()*6-3
+    });
+  }
+  let t = 0;
+  function frame(){
+    ctx.clearRect(0,0,W,H);
+    ctx.save();
+    ctx.font = '22px serif';
+    for (let p of particles){
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.06;
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.rot*Math.PI/180);
+      ctx.globalAlpha = Math.max(0, 1 - (p.y/(H+200)));
+      ctx.fillText(p.icon, 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+    t++;
+    if (t < 240) requestAnimationFrame(frame);
+    else ctx.clearRect(0,0,W,H);
+  }
+  frame();
+  // final note
+  finalNote.innerHTML = '<span style="font-weight:700;color:#ff4567">Yay! ❤️ Your surprise is set — meet at 5:00 PM.</span>';
+}
+
+/* start */
+startStep();
+</script>
+</body>
+</html>
